@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Blacksport — interactive prototype</title>
+  <link rel="stylesheet" href="demo.css">
+  <script src="demo.js" defer></script>
+</head>
+<body>
+<!--
+  Blacksport home page, rebuilt from the original design file as a live prototype.
+  Five full-screen states (hero, about, news, services, products) that morph into
+  one another, a summer and a winter hero, and a mouse parallax on the hero.
+  Geometry lives in demo.css (one block per layout and state), behaviour in demo.js,
+  repeated content (news, services, products) in demo.js as data.
+-->
+<div class="bs" id="bs" data-phase="load" data-screen="0" data-screens="5" data-season="summer" data-menu="closed">
+  <div class="stage">
+
+    <div class="frame">
+      <div class="g sky" aria-hidden="true"></div>
+
+      <!-- Summer hero: skate park and city, layered back to front as in the design -->
+      <div class="hero hero--summer" aria-hidden="true">
+        <img class="g s-cloud3" src="img/cloud-3.webp" alt="">
+        <img class="g s-cloud2" src="img/cloud-2.webp" alt="">
+        <img class="g s-cloud1" src="img/cloud-1.webp" alt="">
+        <img class="g s-logo" src="icons/logo.svg" alt="">
+        <img class="g s-city" src="img/city.webp" alt="">
+        <img class="g s-skater" src="img/skater.webp" alt="">
+        <div class="g s-logo-clip"><img src="icons/logo.svg" alt=""></div>
+        <img class="g s-board" src="img/skateboard.webp" alt="">
+        <img class="g s-park3" src="img/skatepark-3.webp" alt="">
+        <img class="g s-park2" src="img/skatepark-2.webp" alt="">
+        <img class="g s-park1" src="img/skatepark-1.webp" alt="">
+        <img class="g s-slogan" src="icons/slogan.svg" alt="">
+      </div>
+
+      <!-- Winter hero: mountains and a snowboarder; the logo copy is masked by the rider -->
+      <div class="hero hero--winter" aria-hidden="true">
+        <img class="g w-bg1" src="img/snow-bg1.webp" alt="">
+        <img class="g w-logo" src="icons/logo.svg" alt="">
+        <img class="g w-bg2" src="img/snow-bg2.webp" alt="">
+        <img class="g w-bg3" src="img/snow-bg3.webp" alt="">
+        <img class="g w-slogan" src="icons/slogan.svg" alt="">
+        <img class="g w-rider" src="img/snowboarder.webp" alt="">
+        <div class="w-mask">
+          <img class="g w-logo" src="icons/logo.svg" alt="">
+          <img class="g w-slogan" src="icons/slogan.svg" alt="">
+        </div>
+        <img class="g w-cloud-l" src="img/snow-cloud-left.webp" alt="">
+        <img class="g w-cloud-r" src="img/snow-cloud-right.webp" alt="">
+      </div>
+
+      <div class="g grad" aria-hidden="true"></div>
+
+      <div class="g band band--park" aria-hidden="true"></div>
+      <div class="g band band--black" aria-hidden="true"></div>
+      <div class="g band band--smoke" aria-hidden="true"></div>
+      <div class="g band band--sole" aria-hidden="true"></div>
+
+      <!-- About -->
+      <div class="g about-img about-img--left" aria-hidden="true"><img src="img/about-left.webp" alt=""></div>
+      <div class="g about-img about-img--right" aria-hidden="true"><img src="img/about-right.webp" alt=""></div>
+      <section class="g about" aria-labelledby="about-h">
+        <h2 id="about-h" class="h1">About us</h2>
+        <p class="about__text">Blacksport is a team of people whose job is to get you ready to live your sporting dream. We will pave your way to success and give you everything you need to win.</p>
+        <a class="btn about__more" href="#about-h">Read more</a>
+      </section>
+
+      <!-- News -->
+      <h2 class="g h1 title title--news">News</h2>
+      <a class="g link link--news" href="#news">All news</a>
+      <div class="g news" id="news" data-scroll="x"><div class="news__row"></div></div>
+
+      <!-- Services -->
+      <h2 class="g h1 title title--services">Services</h2>
+      <a class="g link link--services" href="#services">All services</a>
+      <div class="g services" id="services">
+        <p class="services__hint">Scroll</p>
+        <div class="services__list" data-scroll="y"></div>
+      </div>
+
+      <!-- Popular products -->
+      <h2 class="g h1 title title--products">Popular products</h2>
+      <a class="g link link--products" href="#products"><span class="link__long">All products</span><span class="link__short">All</span></a>
+      <div class="g products" id="products" data-scroll="x"><div class="products__row"></div></div>
+
+      <!-- The logo that settles into the top band once the hero is left behind -->
+      <a class="g logo-top" href="#" data-go="0" aria-label="Blacksport, back to the start"><img src="icons/logo.svg" alt=""></a>
+
+      <!-- Screen-to-screen controls -->
+      <button class="g arrow arrow--line" type="button" data-go="+1" aria-label="Next section"><img src="icons/arrow-down.svg" alt=""></button>
+      <button class="g arrow arrow--circle" type="button" data-go="+1" aria-label="Next section"><img src="icons/arrow-down-circle.svg" alt=""></button>
+      <button class="g up up--about" type="button" data-go="1"><img src="icons/up-1.svg" alt=""><span>About us</span></button>
+      <button class="g up up--news" type="button" data-go="2"><img src="icons/up-1.svg" alt=""><span>News</span></button>
+      <button class="g up up--services" type="button" data-go="3"><img src="icons/up-1.svg" alt=""><span>Services</span></button>
+      <button class="g to-top" type="button" data-go="0"><i><img src="icons/to-top.svg" alt=""></i><span>Back to top</span></button>
+    </div>
+
+    <!-- Chrome pinned to the edges of the screen -->
+    <div class="edges">
+      <a class="nav-logo" href="#" data-go="0" aria-label="Blacksport home"><img src="icons/logo.svg" alt=""></a>
+
+      <div class="nav-menu">
+        <button class="icon icon--basket" type="button" aria-label="Basket"><img src="icons/basket.svg" alt=""></button>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu">
+          <span class="nav-toggle__label">Home</span>
+          <span class="icon"><img class="nav-toggle__open" src="icons/menu.svg" alt=""><img class="nav-toggle__close" src="icons/close.svg" alt=""></span>
+          <span class="sr-only">Menu</span>
+        </button>
+      </div>
+
+      <nav class="menu" id="menu" aria-label="Main">
+        <a href="#" data-go="0" class="menu__home">Home</a>
+        <a href="#news" data-go="2">News</a>
+        <a href="#about-h" data-go="1">About us</a>
+        <a href="#services" data-go="3">Services</a>
+        <a href="#products" data-go="4">Shop</a>
+        <a href="#programs">Programs</a>
+        <a href="#contacts">Contacts</a>
+      </nav>
+      <div class="menu-links">
+        <a href="#terms">Terms &amp; conditions</a>
+        <a href="#refunds">Refund policy</a>
+      </div>
+
+      <div class="socials">
+        <span class="icon" aria-hidden="true"><img src="icons/facebook.svg" alt=""></span>
+        <a class="icon" href="https://www.instagram.com/blacksport_shop/" target="_blank" rel="noopener" aria-label="Instagram"><img src="icons/instagram.svg" alt=""></a>
+      </div>
+
+      <div class="lang">
+        <span class="lang__pill lang__pill--alt">UA</span>
+        <span class="lang__pill lang__pill--current">EN</span>
+      </div>
+
+      <div class="season" role="group" aria-label="Season">
+        <button type="button" data-season="summer">Summer</button>
+        <button type="button" data-season="winter">Winter</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Repeated content is rendered from the data in demo.js into these templates -->
+<template id="tpl-news">
+  <article class="card-news">
+    <div class="card-news__head"><a class="btn" href="#news">Read</a><time></time></div>
+    <div class="crop card-news__img"><img alt="" loading="lazy"></div>
+    <h3 class="card-news__title"></h3>
+    <p class="card-news__text"></p>
+  </article>
+</template>
+<template id="tpl-service">
+  <article class="svc">
+    <div class="svc__body">
+      <h3 class="svc__title"></h3>
+      <p class="svc__text"></p>
+      <a class="btn svc__order" href="#services">Order</a>
+    </div>
+    <button class="svc__tab" type="button" aria-expanded="false"><span class="svc__tab-open">Work examples</span><span class="svc__tab-close">Hide</span></button>
+    <div class="svc__examples"><div class="svc__examples-row"></div></div>
+  </article>
+</template>
+<template id="tpl-product">
+  <article class="card-product">
+    <div class="card-product__img"><div class="crop"><img alt="" loading="lazy"></div></div>
+    <div class="card-product__text">
+      <h3 class="card-product__name"></h3>
+      <p class="card-product__price"><b></b> <span>₴</span></p>
+    </div>
+    <a class="btn card-product__buy" href="#products">Buy</a>
+  </article>
+</template>
+</body>
+</html>

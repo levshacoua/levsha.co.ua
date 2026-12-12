@@ -112,6 +112,10 @@ body {
 .demo-chrome span { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,0.16); }
 .demo-chrome i { font-style: normal; font-size: 12px; color: var(--ink-dim); margin-left: 10px; letter-spacing: 0.04em; }
 .demo-frame iframe { display: block; width: 100%; height: 560px; border: 0; }
+.demo-frame--ratio iframe { height: auto; aspect-ratio: var(--demo-ratio); }
+.demo-open { margin-top: 10px; }
+/* a front-matter prototype gets the full figure width */
+.pf-demo { grid-column: 3 / 8; }
 
 /* filter tabs on strings — text + thin select line, like btn/tab/select */
 .pf-filters {
@@ -245,7 +249,8 @@ body {
   .pf-header { align-items: start; }
   .pf-nav-item.n2 { margin-top: 26px; } /* nav staggers through the strings too */
   .pf-title { grid-column: 2 / 8; }
-  .pf-item[data-side], .pf-figure, .pf-figure.pf-cover, .pf-bricks:not(.is-fine) > .pf-brick:nth-child(n), .pf-archive { grid-column: 2 / 9; }
+  .pf-item[data-side], .pf-figure, .pf-figure.pf-cover, .pf-bricks:not(.is-fine) > .pf-brick:nth-child(n), .pf-archive, .pf-demo { grid-column: 2 / 9; }
+  .demo-frame--ratio iframe { height: 560px; aspect-ratio: auto; } /* phones: tall frame, the demo's own portrait layout */
   .pf-brick { padding-right: 12px; }
   .pf-bricks.is-fine > .pf-brick:nth-child(n) { grid-column: span 3; }
   .pf-bricks.is-fine > .pf-brick:nth-child(2n+1) { grid-column: 2 / 5; }

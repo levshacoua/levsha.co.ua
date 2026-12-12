@@ -7,9 +7,12 @@
 # all_label: the tab that shows every project.
 # archive_label: the low-key block under the list for projects marked
 #   `archive: true` (kept on the site, not a main direction).
+# prototype_open_label: the link under a project's embedded live prototype
+#   (`prototype:` in its front matter) that opens it on its own page.
 
 all_label: All
 archive_label: Archive
+prototype_open_label: Open full-screen
 
 categories:
   - slug: product-design

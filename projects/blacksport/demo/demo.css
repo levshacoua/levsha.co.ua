@@ -1,0 +1,587 @@
+/* Blacksport home page — live prototype.
+ *
+ * The design is drawn on a fixed artboard (1440x900 wide, 320x568 portrait). The artboard
+ * (.frame) is scaled to fit the window and every layer keeps the artboard's coordinates, so
+ * the numbers below read straight off the design file. Each layer's place in each state is a
+ * set of custom properties (--x --y --w --h, plus --o opacity, --r rotation, --f filter);
+ * changing the state on .bs lets the transitions morph one screen into the next.
+ * --px/--py are a layer's mouse-parallax travel in artboard px, measured from the design's
+ * cursor-in-the-corner frames. --k, --bleed, --ext and --mx/--my are written by demo.js.
+ */
+
+/* ---------- tokens ---------- */
+.bs {
+  --dw: 1440; --dh: 900;               /* artboard */
+  --k: 1; --bleed: 0; --ext: 0;        /* scale; extra artboard px beyond the frame, per side */
+  --mx: 0; --my: 0;                    /* pointer, -1..1 */
+  --t: 0.9s; --t-intro: 1.8s; --t-fade: 0.6s;
+  --ease: cubic-bezier(0.65, 0, 0.35, 1);
+  --white: #fafafa; --paper: #d9d9d9; --black: #000;
+  --park: #6f7478; --smoke: #262626; --silt: #1a1a1a; --sole: #0d0d0d;
+  --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --band: 148;                         /* height of the top band once a section is active */
+  --menu-veil: rgba(0, 0, 0, 0.01);
+}
+@media (orientation: portrait) {
+  .bs { --dw: 320; --dh: 568; --band: 131; --menu-veil: rgba(0, 0, 0, 0.45); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bs { --t: 0.01s; --t-intro: 0.01s; --t-fade: 0.01s; }
+}
+
+/* ---------- page and artboard ---------- */
+html, body { height: 100%; margin: 0; background: var(--black, #000); overflow: hidden; }
+.bs { position: fixed; inset: 0; overflow: clip; background: var(--black); color: var(--white); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+:where(.bs) *, :where(.bs) *::before, :where(.bs) *::after { box-sizing: border-box; }
+/* resets stay at zero specificity so component rules always win */
+:where(.bs) :where(h2, h3, p) { margin: 0; font-weight: inherit; }
+:where(.bs) a { color: inherit; text-decoration: none; }
+:where(.bs) button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:where(.bs) img { display: block; }
+.bs :focus-visible { outline: 1px solid var(--white); outline-offset: 4px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* clip, not hidden: a clipped box is not a scroll container, so focusing a control can never
+ * scroll the artboard out of place */
+.stage { position: absolute; inset: 0; overflow: clip; touch-action: none; }
+.frame, .edges { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(var(--k)); }
+.frame { width: calc(var(--dw) * 1px); height: calc(var(--dh) * 1px); transition: opacity var(--t-fade); }
+.bs:not(.is-ready) .frame, .bs:not(.is-ready) .edges { opacity: 0; }
+.edges {
+  width: calc((var(--dw) + 2 * var(--bleed)) * 1px);
+  height: calc((var(--dh) + 2 * var(--ext)) * 1px);
+  pointer-events: none; transition: opacity var(--t-fade);
+}
+.edges > * { pointer-events: auto; }
+
+/* Every positioned layer. Width/height are left to content when a state does not set them. */
+.g {
+  position: absolute;
+  left: calc(var(--x) * 1px); top: calc(var(--y) * 1px);
+  width: calc(var(--w) * 1px); height: calc(var(--h) * 1px);
+  opacity: var(--o, 1);
+  filter: var(--f, none);
+  rotate: calc(var(--r, 0) * 1deg);
+  translate: calc(var(--tx, 0) * 1px) calc(var(--ty, 0) * 1px);
+  transition-property: left, top, right, width, height, opacity, filter, rotate;
+  transition-duration: var(--t);
+  transition-timing-function: var(--ease);
+}
+.bs.is-intro { --t: var(--t-intro); }
+img.g { object-fit: fill; }
+
+/* full-bleed backgrounds: as wide as the window, artboard px vertically */
+.sky, .grad, .band {
+  left: calc(var(--bleed) * -1px);
+  width: calc((var(--dw) + 2 * var(--bleed)) * 1px);
+  pointer-events: none;
+}
+
+/* ---------- hero (both seasons) ---------- */
+.hero { position: absolute; inset: 0; isolation: isolate; transition: opacity var(--t-fade), visibility 0s; }
+/* The hero layers end at the artboard's sides, some with hard edges. A window wider than the
+ * artboard scales the hero up to its width, so nothing outside the artboard is ever shown. */
+.hero { scale: calc(1 + 2 * var(--bleed) / var(--dw)); }
+
+/* Parallax never moves a layer's edge across the edge of the visible area: a layer may travel
+ * toward a side only as far as its distance to it (its overhang when it bleeds off that side).
+ * Visible area: the artboard's width (see the scale above) and its height plus --ext. */
+.hero .g {
+  --gap-l: calc(var(--x) * -1);
+  --gap-r: calc(var(--x) + var(--w) - var(--dw));
+  --gap-t: calc(var(--y) * -1 - var(--ext));
+  --gap-b: calc(var(--y) + var(--h) - var(--dh) - var(--ext));
+  --tx: clamp(min(var(--gap-r), var(--gap-r) * -1), var(--mx) * var(--px, 0), max(var(--gap-l), var(--gap-l) * -1));
+  --ty: clamp(min(var(--gap-b), var(--gap-b) * -1), var(--my) * var(--py, 0), max(var(--gap-t), var(--gap-t) * -1));
+}
+.bs[data-season="summer"] .hero--winter,
+.bs[data-season="winter"] .hero--summer { opacity: 0; visibility: hidden; transition: opacity var(--t-fade), visibility 0s var(--t-fade); }
+.hero .g { pointer-events: none; }
+
+.sky {
+  --x: 0; --y: calc(var(--ext) * -1); --h: calc(var(--dh) + 2 * var(--ext)); --o: 0;
+  background:
+    linear-gradient(90deg, rgba(36, 55, 70, 0.3), rgba(36, 55, 70, 0.3)),
+    linear-gradient(170.38deg, #116296 8.4%, #fff 89.3%);
+}
+.bs[data-season="winter"]:not([data-phase="page"]) .sky { --o: 1; }
+
+.s-cloud1, .s-cloud2, .s-cloud3, .w-cloud-l, .w-cloud-r { object-fit: cover; }
+.s-cloud1 { scale: -1 1; }
+.s-skater { --w: 477; --h: 614; }
+.s-board { --w: 169; --h: 275; }
+.s-logo-clip { overflow: hidden; }
+.s-logo-clip img { position: absolute; top: 0; height: 100%; left: var(--clip-l); width: var(--clip-w); }
+.s-logo-clip { --clip-l: -132.38%; --clip-w: 251.29%; }
+
+/* desktop stacking order (portrait reorders below) */
+.s-cloud3, .s-cloud2, .s-cloud1 { z-index: 1; }
+.s-logo { z-index: 2; } .s-city { z-index: 3; } .s-skater { z-index: 4; } .s-logo-clip { z-index: 5; }
+.s-board { z-index: 6; } .s-park3 { z-index: 7; } .s-park2 { z-index: 8; } .s-park1 { z-index: 9; } .s-slogan { z-index: 10; }
+
+/* parallax travel (summer frames 311:x, winter frames 1228:x) */
+.s-cloud3 { --px: -18; --py: -12; } .s-cloud2 { --px: -16; --py: -14; } .s-cloud1 { --px: -12; --py: -4; }
+.s-city { --px: -24; --py: -15; } .s-skater { --px: 14; --py: 12; } .s-board { --px: 9; --py: 9; }
+.s-park3 { --px: -5; --py: -17; } .s-park2 { --px: -2; --py: -5; } .s-park1 { --px: -7; --py: -9; }
+.w-bg1 { --px: -45; --py: -28; } .w-bg2 { --px: -46; --py: -9; } .w-bg3 { --px: -21; --py: -16; }
+.w-cloud-l { --px: -36; --py: -20; } .w-cloud-r { --px: -12; --py: -12; }
+.hero--winter {
+  --rpx: -45; --rpy: -34;
+  /* the rider's parallax, bounded like any layer's; the mask and the logo copies share it */
+  --rtx: clamp(min(var(--rx) + var(--rw) - var(--dw), var(--dw) - var(--rx) - var(--rw)), var(--mx) * var(--rpx), max(var(--rx) * -1, var(--rx)));
+  --rty: clamp(min(var(--ry) + var(--rh) - var(--dh) - var(--ext), var(--dh) + var(--ext) - var(--ry) - var(--rh)), var(--my) * var(--rpy), max(var(--ry) * -1 - var(--ext), var(--ry) + var(--ext)));
+}
+.w-rider { --px: var(--rpx); --py: var(--rpy); --x: var(--rx); --y: var(--ry); --w: var(--rw); --h: var(--rh); --o: var(--ro, 1); }
+
+/* The rider's silhouette masks a second copy of the logo and slogan, so they sit in front of
+ * the rider while the originals stay behind the mountains. The mask follows the rider's box;
+ * the copies cancel the mask's parallax so only the cut-out moves. */
+.w-mask {
+  position: absolute; left: 0; top: 0;
+  width: calc(var(--dw) * 1px); height: calc(var(--dh) * 1px);
+  -webkit-mask: url(img/snowboarder.webp) no-repeat; mask: url(img/snowboarder.webp) no-repeat;
+  -webkit-mask-position: calc(var(--rx) * 1px) calc(var(--ry) * 1px); mask-position: calc(var(--rx) * 1px) calc(var(--ry) * 1px);
+  -webkit-mask-size: calc(var(--rw) * 1px) calc(var(--rh) * 1px); mask-size: calc(var(--rw) * 1px) calc(var(--rh) * 1px);
+  opacity: var(--ro, 1);
+  translate: calc(var(--rtx) * 1px) calc(var(--rty) * 1px);
+  transition: -webkit-mask-position var(--t) var(--ease), mask-position var(--t) var(--ease),
+              -webkit-mask-size var(--t) var(--ease), mask-size var(--t) var(--ease), opacity var(--t) var(--ease);
+}
+.hero .w-rider { --tx: var(--rtx); --ty: var(--rty); }
+.hero .w-mask .g { --tx: calc(var(--rtx) * -1); --ty: calc(var(--rty) * -1); }
+
+/* ---------- summer hero: desktop ---------- */
+.bs[data-phase="hero"] .hero--summer {
+  .s-cloud3 { --x: 0; --y: 80; --w: 375; --h: 179; }
+  .s-cloud2 { --x: 654; --y: 58; --w: 658; --h: 249; }
+  .s-cloud1 { --x: 0; --y: 195; --w: 563; --h: 237; }
+  .s-logo { --x: 235; --y: 304; --w: 970; --h: 163; }
+  .s-city { --x: -388; --y: -180; --w: 2010; --h: 1256; }
+  .s-skater { --x: 763; --y: 85; }
+  .s-logo-clip { --x: 746; --y: 304; --w: 386; --h: 163; }
+  .s-board { --x: 562; --y: 473; --r: 0; }
+  .s-park3 { --x: 392; --y: 612; --w: 1048; --h: 508; }
+  .s-park2 { --x: -561; --y: 345; --w: 2048; --h: 1155; }
+  .s-park1 { --x: 0; --y: 514; --w: 1219; --h: 847; }
+  .s-slogan { --x: 393; --y: 483; --w: 654; --h: 29; }
+}
+.bs[data-phase="page"] .hero--summer {
+  .s-cloud3 { --x: 0; --y: 448; --w: 375; --h: 179; }
+  .s-cloud2 { --x: 654; --y: 426; --w: 658; --h: 249; }
+  .s-cloud1 { --x: 0; --y: 563; --w: 563; --h: 237; }
+  .s-logo { --x: 372; --y: 111; --w: 696; --h: 117; --o: 0; }
+  .s-city { --x: -206; --y: 38; --w: 1646; --h: 1028; }
+  .s-skater { --x: 627; --y: 389; }
+  .s-logo-clip { --x: 739; --y: 111; --w: 277; --h: 117; --o: 0; }
+  .s-board { --x: 562; --y: 793; --r: -23.08; }
+  .s-park3 { --x: 416; --y: 812; --w: 1048; --h: 508; }
+  .s-park2 { --x: -457; --y: 425; --w: 2048; --h: 1155; }
+  .s-park1 { --x: 0; --y: 546; --w: 1219; --h: 847; }
+  .s-slogan { --x: 520; --y: 852; --w: 400; --h: 18; }
+}
+
+/* ---------- winter hero: desktop ---------- */
+.bs[data-phase="hero"] .hero--winter {
+  --rx: -615; --ry: -105; --rw: 2094; --rh: 1463;
+  .w-bg1 { --x: -263; --y: -222; --w: 1966; --h: 1106; }
+  .w-logo { --x: 363; --y: 332; --w: 714; --h: 120; }
+  .w-bg2 { --x: -121; --y: 196; --w: 1681; --h: 704; }
+  .w-bg3 { --x: -147; --y: 331; --w: 1158; --h: 591; }
+  .w-slogan { --x: 414; --y: 471; --w: 613; --h: 27; }
+  .w-cloud-l { --x: -24; --y: 54; --w: 749; --h: 304; }
+  .w-cloud-r { --x: 1093; --y: 0; --w: 411; --h: 301; }
+}
+.bs[data-phase="page"] .hero--winter {
+  --rx: 475; --ry: 186; --rw: 1700; --rh: 1188; --ro: 0;
+  .w-bg1 { --x: -263; --y: 900; --w: 1966; --h: 1106; }
+  .w-logo { --x: 372; --y: 111; --w: 696; --h: 117; --o: 0; }
+  .w-bg2 { --x: -121; --y: 900; --w: 1681; --h: 704; }
+  .w-bg3 { --x: -259; --y: 900; --w: 935; --h: 477; }
+  .w-slogan { --x: 414; --y: 919; --w: 613; --h: 27; }
+  .w-cloud-l { --x: -749; --y: 0; --w: 749; --h: 304; }
+  .w-cloud-r { --x: 1440; --y: 0; --w: 411; --h: 301; }
+}
+
+/* ---------- loading frames (286:0, 1224:1); a season that is switched off waits here ---------- */
+.bs[data-phase="load"] .hero--summer, .bs[data-season="winter"] .hero--summer {
+  .s-cloud3 { --x: -252; --y: -78; --w: 375; --h: 179; }
+  .s-cloud2 { --x: 913; --y: -79; --w: 658; --h: 249; }
+  .s-cloud1 { --x: -205; --y: 83; --w: 563; --h: 237; }
+  .s-logo { --x: 407; --y: 333; --w: 626; --h: 105; }
+  .s-city { --x: -206; --y: 46; --w: 1646; --h: 1028; --f: blur(8px); }
+  .s-skater { --x: 1181; --y: 83; }
+  .s-logo-clip { --x: 737; --y: 333; --w: 249; --h: 105; }
+  .s-board { --x: 1107; --y: 542; --r: -48.16; }
+  .s-park3 { --x: 464; --y: 740; --w: 1048; --h: 508; --f: blur(4px); }
+  .s-park2 { --x: -521; --y: 430; --w: 2048; --h: 1155; --f: blur(4px); }
+  .s-park1 { --x: -306; --y: 600; --w: 1219; --h: 847; --f: blur(6px); }
+  .s-slogan { --x: 590; --y: 460; --w: 259; --h: 11.5; }
+}
+.bs[data-phase="load"] .hero--winter, .bs[data-season="summer"] .hero--winter {
+  --rx: 9; --ry: 79; --rw: 1774; --rh: 1239;
+  .w-bg1 { --x: -92; --y: 26; --w: 1624; --h: 914; }
+  .w-logo { --x: 363; --y: 620; --w: 714; --h: 120; }
+  .w-bg2 { --x: -19; --y: 375; --w: 1477; --h: 618; }
+  .w-bg3 { --x: -243; --y: 425; --w: 1115; --h: 569; }
+  .w-slogan { --x: 414; --y: 759; --w: 613; --h: 27; }
+  .w-cloud-l { --x: -208; --y: 38; --w: 648; --h: 263; }
+  .w-cloud-r { --x: 1271; --y: -16; --w: 329; --h: 241; }
+}
+
+/* ---------- hero foot: gradient into the about band ---------- */
+.grad { --x: 0; --y: 900; --h: 120; background: linear-gradient(to bottom, rgba(111, 116, 120, 0), var(--park)); }
+.bs[data-phase="hero"] .grad { --y: 780; }
+.bs[data-phase="page"] .grad { --y: 780; --o: 0; }
+
+/* ---------- section bands ---------- */
+.band { --x: 0; --y: var(--dh); --h: 0; }
+.band--park { background: var(--park); }
+.band--black { background: var(--black); }
+.band--smoke { background: var(--smoke); }
+.band--sole { background: var(--sole); }
+/* a band below the artboard fills the window's extra height; the active band runs to the
+ * bottom edge; the band of the section just left shrinks into the top band */
+.bs[data-phase="hero"] .band--park { --h: var(--ext); }
+.bs[data-screen="1"] .band--park { --y: var(--about-top); --h: calc(var(--dh) - var(--about-top) + var(--ext)); }
+.bs[data-screen="2"] .band--park,
+.bs[data-screen="3"] .band--black,
+.bs[data-screen="4"] .band--smoke { --y: calc(var(--ext) * -1); --h: calc(var(--band) + var(--ext)); }
+.bs[data-screen="2"] .band--black,
+.bs[data-screen="3"] .band--smoke,
+.bs[data-screen="4"] .band--sole { --y: var(--band); --h: calc(var(--dh) - var(--band) + var(--ext)); }
+.bs:is([data-screen="3"], [data-screen="4"]) .band--park,
+.bs[data-screen="4"] .band--black { --y: calc(var(--ext) * -1); --h: 0; }
+.bs { --about-top: 268; }
+
+/* ---------- about ---------- */
+.about-img { --w: 440; --h: 440; --o: 0; }
+.about-img img { position: absolute; top: -3.64%; width: 114.55%; height: 114.55%; max-width: none; }
+.about-img--left { --x: 268; --y: 900; }
+.about-img--left img { left: -10.91%; }
+.about-img--right { --x: 732; --y: 900; scale: -1 1; }
+.about-img--right img { left: -3.64%; }
+.bs[data-screen="1"] .about-img { --o: 1; }
+.bs[data-screen="1"] .about-img--left { --x: 40; --y: 308; }
+.bs[data-screen="1"] .about-img--right { --x: 960; --y: 308; }
+.bs:is([data-screen="2"], [data-screen="3"], [data-screen="4"]) .about-img--left { --x: -440; --y: -172; }
+.bs:is([data-screen="2"], [data-screen="3"], [data-screen="4"]) .about-img--right { --x: 1440; --y: -172; }
+
+.about { --x: 520; --y: 1380; --w: 400; --o: 0; display: flex; flex-direction: column; gap: 24px; }
+.bs[data-screen="1"] .about { --y: 308; --o: 1; }
+.bs:is([data-screen="2"], [data-screen="3"], [data-screen="4"]) .about { --y: -240; }
+.about__text { font-size: 24px; line-height: 1.35; }
+.about__more { align-self: flex-end; }
+
+/* ---------- type ---------- */
+.h1 { font-size: 36px; font-weight: 700; line-height: 1.35; color: var(--white); white-space: nowrap; }
+.btn, .link { font-size: 18px; font-weight: 700; line-height: 1.35; letter-spacing: 0.1em; text-transform: uppercase; color: var(--paper); white-space: nowrap; }
+.link:hover, .btn:hover { color: var(--white); text-decoration: underline; text-underline-offset: 4px; }
+.link__short { display: none; }
+
+/* ---------- section titles and "all" links ---------- */
+.title { --x: -600; --y: 188; --o: 0; }
+.link { left: auto; right: calc(var(--rx) * 1px); --y: 201; --rx: -753; --o: 0; }
+.bs[data-screen="2"] :is(.title--news, .link--news),
+.bs[data-screen="3"] :is(.title--services, .link--services),
+.bs[data-screen="4"] :is(.title--products, .link--products) { --x: 40; --rx: 40; --o: 1; }
+
+/* ---------- news ---------- */
+.news { --x: 40; --y: 940; --w: 1360; --h: 504; --o: 0; }
+.bs[data-screen="2"] .news { --y: 277; --o: 1; }
+.bs:is([data-screen="3"], [data-screen="4"]) .news { --x: 1440; --y: 276; }
+[data-scroll="x"] { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; touch-action: pan-x; overscroll-behavior-x: contain; }
+[data-scroll="y"] { overflow-y: auto; overflow-x: hidden; scrollbar-width: none; touch-action: pan-y; overscroll-behavior-y: contain; }
+[data-scroll]::-webkit-scrollbar { display: none; }
+.news__row { display: flex; gap: 40px; width: max-content; }
+.card-news { width: 310px; display: flex; flex-direction: column; gap: 8px; }
+.card-news__head { height: 24px; display: flex; align-items: center; justify-content: space-between; }
+.card-news__head time { font-size: 12px; font-weight: 300; line-height: 1.35; }
+.card-news__img { width: 310px; height: 310px; }
+.card-news__title { margin-top: 8px; font-size: 24px; line-height: 1.35; color: var(--paper); }
+.card-news__text { font-size: 16px; line-height: 1.35; }
+
+/* image crops taken from the design: the picture's box inside its frame, in % */
+.crop { position: relative; overflow: hidden; }
+.crop img { position: absolute; left: var(--cl, 0%); top: var(--ct, 0%); width: var(--cw, 100%); height: var(--ch, 100%); max-width: none; object-fit: cover; }
+
+/* ---------- services ---------- */
+.services { --x: 235; --y: 900; --w: 1205; --h: 752; --o: 0; overflow: hidden; }
+.bs[data-screen="3"] .services { --y: 148; --o: 1; }
+.bs[data-screen="4"] .services { --y: -604; }
+.services__hint { position: absolute; left: 0; top: 40px; writing-mode: vertical-rl; rotate: 180deg; font-size: 12px; font-weight: 300; line-height: 1.35; text-transform: uppercase; }
+.services__list { position: absolute; left: 32px; top: 0; right: 0; bottom: 0; padding: 40px 0; display: flex; flex-direction: column; gap: 16px; }
+.svc { position: relative; width: 412px; flex: none; display: flex; gap: 8px; background: var(--sole); color: var(--paper); }
+.svc__body { width: 372px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.svc__title { font-size: 24px; line-height: 1.35; }
+.svc__text { font-size: 16px; line-height: 1.35; }
+.svc__order { align-self: flex-end; }
+.svc__tab { width: 32px; background: var(--silt); writing-mode: vertical-rl; rotate: 180deg; font-size: 12px; font-weight: 300; line-height: 1.35; text-transform: uppercase; color: var(--paper); }
+.svc__tab-close, .svc.is-open .svc__tab-open { display: none; }
+.svc.is-open .svc__tab-close { display: inline; }
+.svc__examples { position: absolute; left: 100%; top: 0; width: 761px; height: 192px; overflow-x: auto; scrollbar-width: none; opacity: 0; visibility: hidden; translate: -24px 0; transition: opacity 0.35s, translate 0.35s var(--ease), visibility 0s 0.35s; }
+.svc__examples::-webkit-scrollbar { display: none; }
+.svc.is-open .svc__examples { opacity: 1; visibility: visible; translate: 0 0; transition: opacity 0.35s, translate 0.35s var(--ease), visibility 0s; }
+.svc__examples-row { display: flex; gap: 16px; padding: 0 40px 0 86px; width: max-content; }
+.svc__examples .crop { width: 192px; height: 192px; flex: none; }
+
+/* ---------- popular products ---------- */
+.products { --x: 40; --y: 1029; --w: 1360; --h: 472; --o: 0; }
+.bs[data-screen="4"] .products { --y: 277; --o: 1; }
+.products__row { display: flex; gap: 24px; width: max-content; }
+.card-product { width: 253px; background: var(--silt); display: flex; flex-direction: column; gap: 8px; }
+.card-product__img { position: relative; width: 253px; height: 253px; background: #fff; }
+.card-product__img .crop { position: absolute; left: 36px; top: 36px; width: 184px; height: 184px; }
+.card-product__text { padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+.card-product__name { font-size: 16px; line-height: 1.35; color: var(--paper); height: 2.7em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.card-product__price { display: flex; align-items: flex-end; gap: 8px; color: #fff; text-transform: uppercase; line-height: 1.35; }
+.card-product__price b { font-size: 18px; letter-spacing: 0.1em; }
+.card-product__price span { font-size: 14px; font-weight: 300; letter-spacing: 0.08em; }
+.card-product__buy { background: var(--smoke); padding: 16px 0; text-align: center; }
+
+/* ---------- logo that parks in the top band ---------- */
+.logo-top { --x: 235; --y: 304; --w: 970; --h: 163; --o: 0; pointer-events: none; }
+.logo-top img { width: 100%; height: 100%; }
+.bs[data-season="winter"] .logo-top { --x: 363; --y: 332; --w: 714; --h: 120; }
+.bs[data-phase="page"] .logo-top { --x: 372; --y: 111; --w: 696; --h: 117; --o: 1; pointer-events: auto; }
+.bs[data-phase="page"]:not([data-screen="1"]) .logo-top { --y: -117; --o: 0; pointer-events: none; }
+
+/* ---------- arrows between screens ---------- */
+.arrow img { width: 100%; height: 100%; }
+.arrow--line { --x: 678; --y: 813; --w: 88; --h: 6; --r: 90; --o: 0; }
+.bs[data-phase="hero"] .arrow--line { --o: 1; }
+.arrow--circle { --x: 701; --y: 772; --w: 37; --h: 88; --o: 0; pointer-events: none; }
+.bs:is([data-screen="1"], [data-screen="2"], [data-screen="3"]) .arrow--circle { --o: 1; pointer-events: auto; }
+.bs[data-screen="4"] .arrow--circle { --y: 900; }
+.bs:not([data-phase="hero"]) .arrow--line { pointer-events: none; }
+
+.up, .to-top { width: 120px; display: flex; flex-direction: column; align-items: center; font-size: 14px; font-weight: 300; line-height: 1.35; letter-spacing: 0.08em; text-transform: uppercase; color: var(--white); }
+.up img { width: 40px; height: 40px; }
+.up span, .to-top span { margin-top: -1px; padding-top: 8px; border-top: 1px solid var(--white); min-width: 40px; text-align: center; white-space: nowrap; }
+.up { --x: 660; --y: 713; --o: 0; pointer-events: none; }
+.bs[data-screen="2"] .up--about, .bs[data-screen="3"] .up--news, .bs[data-screen="4"] .up--services { --y: 40; --o: 1; pointer-events: auto; }
+.bs:is([data-screen="3"], [data-screen="4"]) .up--about, .bs[data-screen="4"] .up--news { --y: -68; }
+.to-top { --x: 660; --y: 900; --o: 0; pointer-events: none; }
+.to-top i { display: block; width: 6px; height: 48px; position: relative; }
+.to-top i img { position: absolute; left: -21px; top: 21px; width: 48px; height: 6px; transform: rotate(-90deg) scaleY(-1); }
+.bs[data-screen="4"] .to-top { --y: 785; --o: 1; pointer-events: auto; }
+
+/* ---------- edge chrome: logo, menu, socials, language, season ---------- */
+.edges > * { position: absolute; transition: translate var(--t) var(--ease), opacity var(--t-fade); }
+.bs[data-phase="load"] .edges > * { opacity: 0; }
+.bs[data-phase="load"] .nav-logo, .bs[data-phase="load"] .socials { translate: -320px 0; }
+.bs[data-phase="load"] .nav-menu, .bs[data-phase="load"] .lang, .bs[data-phase="load"] .season { translate: 320px 0; }
+
+.icon { display: block; width: 40px; height: 40px; }
+.icon img { width: 100%; height: 100%; }
+.icon:hover img, .nav-toggle:hover img { filter: brightness(1.15); }
+
+.nav-logo { left: 40px; top: 46px; width: 190.4px; height: 32px; }
+.nav-logo img { width: 100%; height: 100%; opacity: 0.2; transition: opacity 0.3s; }
+.nav-logo:hover img, .nav-logo:focus-visible img { opacity: 1; }
+
+.nav-menu { right: 40px; top: 40px; display: flex; align-items: center; gap: 24px; z-index: 2; }
+.nav-toggle { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.nav-toggle .icon { position: relative; }
+.nav-toggle .icon img { position: absolute; inset: 0; transition: opacity 0.3s, rotate 0.3s var(--ease); }
+.nav-toggle__close { opacity: 0; rotate: -90deg; }
+.bs[data-menu="open"] .nav-toggle__open { opacity: 0; rotate: 90deg; }
+.bs[data-menu="open"] .nav-toggle__close { opacity: 1; rotate: 0deg; }
+
+/* the veil blurs the page behind the open menu; a click on it closes the menu */
+.edges::before { content: ""; position: absolute; inset: 0; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); background: var(--menu-veil); opacity: 0; pointer-events: none; transition: opacity var(--t-fade); }
+.bs[data-menu="open"] .edges::before { opacity: 1; pointer-events: auto; }
+
+.menu, .menu-links { display: flex; flex-direction: column; align-items: flex-end; opacity: 0; visibility: hidden; translate: 148px 0; transition: opacity var(--t-fade), translate var(--t-fade) var(--ease), visibility 0s var(--t-fade); }
+.bs[data-menu="open"] :is(.menu, .menu-links) { opacity: 1; visibility: visible; translate: 0 0; transition: opacity var(--t-fade), translate var(--t-fade) var(--ease), visibility 0s; }
+.menu { right: 40px; top: 112px; gap: 32px; }
+.menu a { font-size: 18px; font-weight: 700; line-height: 1.35; letter-spacing: 0.1em; text-transform: uppercase; color: var(--paper); }
+.menu a:hover { color: var(--white); }
+.menu__home { display: none; }
+.menu-links { right: 40px; bottom: 120px; gap: 16px; }
+.menu-links a { font-size: 12px; font-weight: 300; line-height: 1.35; color: var(--paper); }
+
+.socials { left: 40px; bottom: 40px; display: flex; gap: 8px; }
+.lang { right: 40px; bottom: 40px; display: flex; }
+.lang__pill { width: 40px; height: 40px; display: grid; place-items: center; font-size: 12px; font-weight: 300; color: var(--paper); background: url(icons/lang-ring.svg) center / 24px 24px no-repeat; }
+.lang__pill--alt { display: none; }
+
+.season { right: 104px; bottom: 50px; display: flex; gap: 14px; font-size: 12px; font-weight: 300; line-height: 1.35; letter-spacing: 0.08em; text-transform: uppercase; }
+.season button { color: var(--paper); opacity: 0.55; transition: opacity 0.3s; }
+.season button:hover { opacity: 0.85; }
+.season button[aria-pressed="true"] { opacity: 1; color: var(--white); text-decoration: underline; text-underline-offset: 4px; }
+.bs:is([data-phase="page"], [data-menu="open"]) .season { opacity: 0; pointer-events: none; }
+
+/* ======================================================================================
+ * Portrait layout (frames 1254:x, 1258:x, 1268:x at 320x568)
+ * ====================================================================================== */
+@media (orientation: portrait) {
+  .bs { --about-top: 145; }
+
+  .s-skater { --w: 242; --h: 312; }
+  .s-board { --w: 86; --h: 140; }
+  .s-logo-clip { --clip-l: -21.52%; --clip-w: 121.52%; }
+  .s-logo { z-index: 2; } .s-city { z-index: 3; } .s-park3 { z-index: 4; } .s-park2 { z-index: 5; } .s-park1 { z-index: 6; }
+  .s-skater { z-index: 7; } .s-logo-clip { z-index: 8; } .s-slogan { z-index: 9; } .s-board { z-index: 10; }
+
+  .bs[data-phase="hero"] .hero--summer {
+    .s-cloud3 { --x: 22; --y: 70; --w: 157; --h: 75; }
+    .s-cloud2 { --x: 135; --y: 101; --w: 275; --h: 104; }
+    .s-cloud1 { --x: -98; --y: 142; --w: 235; --h: 99; }
+    .s-logo { --x: 16; --y: 229; --w: 288; --h: 49; }
+    .s-city { --x: -276; --y: 7; --w: 872; --h: 545; }
+    .s-park3 { --x: -4; --y: 357; --w: 410; --h: 199; }
+    .s-park2 { --x: -377; --y: 253; --w: 801; --h: 452; }
+    .s-park1 { --x: -157; --y: 319; --w: 477; --h: 332; }
+    .s-skater { --x: 103.97; --y: 110.12; --r: -15.13; }
+    .s-logo-clip { --x: 67; --y: 229; --w: 237; --h: 49; }
+    .s-board { --x: 37.18; --y: 350.26; --r: -15.13; }
+    .s-slogan { --x: 63; --y: 282; --w: 194; --h: 9; }
+  }
+  .bs[data-phase="page"] .hero--summer {
+    .s-cloud3 { --x: -162; --y: 70; --w: 157; --h: 75; }
+    .s-cloud2 { --x: 335; --y: 101; --w: 275; --h: 104; }
+    .s-cloud1 { --x: -234; --y: 142; --w: 235; --h: 99; }
+    .s-logo { --x: 16; --y: 80; --w: 288; --h: 49; --o: 0; }
+    .s-city { --x: -276; --y: 351; --w: 872; --h: 545; }
+    .s-park3 { --x: 1; --y: 538; --w: 340; --h: 165; }
+    .s-park2 { --x: -357; --y: 435; --w: 665; --h: 376; }
+    .s-park1 { --x: -190; --y: 458; --w: 396; --h: 276; }
+    .s-skater { --x: 359.5; --y: 38; --r: -15.13; }
+    .s-logo-clip { --x: 67; --y: 80; --w: 237; --h: 49; --o: 0; }
+    .s-board { --x: -98.8; --y: 406.3; --r: -15.13; }
+    .s-slogan { --x: 63; --y: 586; --w: 194; --h: 9; }
+  }
+  .bs[data-phase="hero"] .hero--winter {
+    --rx: -386.25; --ry: 103.18; --rw: 852.5; --rh: 618.6;
+    .w-bg1 { --x: -208; --y: 32; --w: 736; --h: 414; }
+    .w-logo { --x: 32; --y: 254; --w: 256; --h: 43; }
+    .w-bg2 { --x: -237; --y: 182; --w: 793; --h: 332; }
+    .w-bg3 { --x: -236; --y: 269; --w: 524; --h: 267; }
+    .w-slogan { --x: 53; --y: 304; --w: 212; --h: 9.4; }
+    .w-cloud-l { --x: -24; --y: 54; --w: 399; --h: 162; }
+    .w-cloud-r { --x: 144; --y: 32; --w: 259; --h: 190; }
+  }
+  .bs[data-phase="page"] .hero--winter {
+    --rx: -201; --ry: 162.25; --rw: 946; --rh: 686.45; --ro: 0;
+    .w-bg1 { --x: -208; --y: 528; --w: 736; --h: 414; }
+    .w-logo { --x: 16; --y: 80; --w: 288; --h: 48.4; --o: 0; }
+    .w-bg2 { --x: -237; --y: 510; --w: 793; --h: 332; }
+    .w-bg3 { --x: -196; --y: 549; --w: 524; --h: 267; }
+    .w-slogan { --x: 53; --y: 592; --w: 212; --h: 9.4; }
+    .w-cloud-l { --x: -335; --y: 54; --w: 335; --h: 136; }
+    .w-cloud-r { --x: 324; --y: 32; --w: 215; --h: 158; }
+  }
+  .bs[data-phase="load"] .hero--summer, .bs[data-season="winter"] .hero--summer {
+    .s-cloud3 { --x: -162; --y: 70; --w: 157; --h: 75; }
+    .s-cloud2 { --x: 335; --y: 101; --w: 275; --h: 104; }
+    .s-cloud1 { --x: -234; --y: 142; --w: 235; --h: 99; }
+    .s-logo { --x: 64; --y: 235; --w: 192; --h: 33; }
+    .s-city { --x: -236; --y: 30; --w: 792; --h: 495; --f: blur(8px); }
+    .s-park3 { --x: 40; --y: 420; --w: 410; --h: 199; --f: blur(4px); }
+    .s-park2 { --x: -340; --y: 300; --w: 801; --h: 452; --f: blur(4px); }
+    .s-park1 { --x: -200; --y: 380; --w: 477; --h: 332; --f: blur(6px); }
+    .s-skater { --x: 260; --y: 120; --r: -15.13; }
+    .s-logo-clip { --x: 98; --y: 235; --w: 158; --h: 33; }
+    .s-board { --x: 180; --y: 380; --r: -40; }
+    .s-slogan { --x: 94; --y: 292; --w: 130; --h: 6; }
+  }
+  .bs[data-phase="load"] .hero--winter, .bs[data-season="summer"] .hero--winter {
+    --rx: -87.72; --ry: 254.8; --rw: 746; --rh: 541.3;
+    .w-bg1 { --x: -338; --y: 79; --w: 996; --h: 560; }
+    .w-logo { --x: 64; --y: 259; --w: 192; --h: 33; }
+    .w-bg2 { --x: -328; --y: 344; --w: 975; --h: 408; }
+    .w-bg3 { --x: -236; --y: 403; --w: 685; --h: 349; }
+    .w-slogan { --x: 94; --y: 301.6; --w: 130; --h: 5.8; }
+    .w-cloud-l { --x: -344; --y: 54; --w: 399; --h: 162; }
+    .w-cloud-r { --x: 320; --y: 32; --w: 259; --h: 190; }
+  }
+
+  .grad { --o: 0; }
+  /* no gradient on the portrait hero, so nothing grey waits under it */
+  .bs[data-phase="hero"] .band--park { --h: 0; }
+
+  .about-img { --w: 136; --h: 136; }
+  .about-img--left { --x: 16; --y: 577; }
+  .about-img--right { --x: 168; --y: 577; }
+  .bs[data-screen="1"] .about-img--left { --x: 16; --y: 169; }
+  .bs[data-screen="1"] .about-img--right { --x: 168; --y: 169; }
+  .bs:is([data-screen="2"], [data-screen="3"], [data-screen="4"]) .about-img--left { --x: -136; --y: -40; }
+  .bs:is([data-screen="2"], [data-screen="3"], [data-screen="4"]) .about-img--right { --x: 320; --y: -40; }
+  .about { --x: 16; --y: 904; --w: 288; gap: 8px; }
+  .bs[data-screen="1"] .about { --y: 321; }
+  .about .h1 { font-size: 28px; line-height: 1.15; }
+  .about__text { font-size: 14px; padding-bottom: 16px; }
+
+  .btn { font-size: 15px; }
+  .title { --x: -918; --y: 147; font-size: 20px; font-weight: 400; }
+  .link { --y: 153; --rx: -391; font-size: 14px; font-weight: 300; letter-spacing: 0.08em; }
+  .bs[data-screen="2"] :is(.title--news, .link--news),
+  .bs[data-screen="3"] :is(.title--services, .link--services),
+  .bs[data-screen="4"] :is(.title--products, .link--products) { --x: 16; --rx: 16; }
+  .link__long { display: none; } .link__short { display: inline; }
+
+  .news { --x: 0; --y: 190; --w: 320; --h: 367; translate: 800px 0; }
+  .news, .products { transition-property: left, top, right, width, height, opacity, filter, rotate, translate; }
+  .bs[data-screen="2"] .news { --y: 190; translate: 0 0; }
+  .bs:is([data-screen="3"], [data-screen="4"]) .news { --x: -320; --y: 190; translate: 0 0; }
+  .news__row { gap: 16px; padding: 0 16px; }
+  .card-news { width: 216px; gap: 0; }
+  .card-news__head time { font-size: 10px; }
+  .card-news__img { width: 216px; height: 216px; }
+  .card-news__title { margin-top: 0; padding-top: 8px; font-size: 20px; }
+  .card-news__text { margin-top: 8px; font-size: 14px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+
+  .services { --x: 0; --y: 568; --w: 320; --h: 378; }
+  .bs[data-screen="3"] .services { --y: 190; }
+  .bs[data-screen="4"] .services { --y: -200; }
+  .services__hint { display: none; }
+  .services__list { left: 0; padding: 0 16px 16px; gap: 8px; }
+  .svc { width: 288px; gap: 0; }
+  .svc__body { width: auto; flex: 1; padding: 8px 8px 8px 16px; gap: 4px; }
+  .svc__title { font-size: 20px; }
+  .svc__text { font-size: 14px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .svc__tab { font-size: 10px; }
+  .svc__examples { display: none; }
+
+  .products { --x: 0; --y: 190; --w: 320; --h: 316; translate: 800px 0; }
+  .bs[data-screen="4"] .products { --y: 190; translate: 0 0; }
+  .products__row { gap: 16px; padding: 0 16px; }
+  .card-product { width: 184px; }
+  .card-product__img { width: 184px; height: 184px; }
+  .card-product__img .crop { left: 14.23%; top: 14.23%; width: 72.73%; height: 72.73%; }
+  .card-product__text { padding: 0 8px; }
+  .card-product__buy { padding: 8px 0; font-size: 18px; }
+
+  .logo-top { --x: 16; --y: 229; --w: 288; --h: 49; }
+  .bs[data-season="winter"] .logo-top { --x: 32; --y: 254; --w: 256; --h: 43; }
+  .bs[data-phase="page"] .logo-top { --x: 16; --y: 80; --w: 288; --h: 49; }
+  .bs[data-phase="page"]:not([data-screen="1"]) .logo-top { --y: -49; }
+
+  .arrow--line { --x: 116; --y: 497; }
+  .bs[data-phase="page"] .arrow--line { --y: 633; }
+  .arrow--circle { display: none; }
+
+  .up img { width: 24px; height: 24px; }
+  .up { --y: 517; }
+  .bs[data-screen="2"] .up--about, .bs[data-screen="3"] .up--news, .bs[data-screen="4"] .up--services { --y: 64; }
+  .bs:is([data-screen="3"], [data-screen="4"]) .up--about, .bs[data-screen="4"] .up--news { --y: -51; }
+  .up, .to-top { --x: 100; }
+  .to-top { --y: 568; }
+  .to-top i { height: 16px; }
+  .to-top i img { left: -5px; top: 5px; width: 16px; }
+  .bs[data-screen="4"] .to-top { --y: 512; }
+
+  .nav-logo { left: 16px; top: 20px; width: 142.8px; height: 24px; }
+  .nav-menu { right: 8px; top: 16px; gap: 8px; }
+  .icon { width: 32px; height: 32px; }
+  .nav-toggle__label { display: none; }
+  .menu { right: auto; left: 50%; top: 80px; margin-left: -110px; width: 220px; align-items: center; gap: 24px; translate: 0 -24px; }
+  .menu__home { display: block; }
+  .menu-links { right: auto; left: 0; width: 100%; bottom: 96px; align-items: center; translate: 0 24px; }
+  .socials { left: 16px; bottom: 20px; }
+  .lang { right: 16px; bottom: 16px; }
+  .lang__pill--alt { display: grid; }
+  .lang__pill--current { color: var(--park); background-image: url(icons/ellipse-active.svg); }
+  .bs:not([data-menu="open"]) :is(.socials, .lang) { opacity: 0; visibility: hidden; }
+  .season { right: 16px; bottom: 26px; }
+}

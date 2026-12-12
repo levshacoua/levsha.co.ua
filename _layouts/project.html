@@ -11,7 +11,10 @@ layout: portfolio
       blocks of separate pieces, each hung on the strings; w/h are the design
       size in px (item value, else the group's); cell: 1 = one string interval
       per piece (small pieces), default two,
-    archive (true → low-key block).
+    archive (true → low-key block),
+    prototype: {src, title, chrome_label, heading, intro, ratio} — a live demo
+      in the device frame, under the body; ratio (e.g. "16 / 10") sizes the
+      frame on wide screens, phones keep the default tall frame.
   The body (optional) is prose in .pf-prose sections, shown under the cover.
 {%- endcomment -%}
 {%- assign logo = site.data.logos | where: "slug", page.logo | first -%}
@@ -38,6 +41,19 @@ layout: portfolio
 {%- endif %}
 
 {{ content }}
+
+{%- assign demo = page.prototype -%}
+{%- if demo %}
+<section class="pf-prose pf-demo">
+  {%- if demo.heading %}<h2>{{ demo.heading | escape }}</h2>{% endif %}
+  {%- if demo.intro %}<p>{{ demo.intro | escape }}</p>{% endif %}
+  <div class="demo-frame{% if demo.ratio %} demo-frame--ratio{% endif %}"{% if demo.ratio %} style="--demo-ratio: {{ demo.ratio | escape }}"{% endif %}>
+    <div class="demo-chrome"><span></span><span></span><span></span><i>{{ demo.chrome_label | escape }}</i></div>
+    <iframe src="{{ demo.src }}" title="{{ demo.title | escape }}" loading="lazy"></iframe>
+  </div>
+  <p class="demo-open"><a class="pf-cta" href="{{ demo.src }}" target="_blank" rel="noopener">{{ site.data.portfolio.prototype_open_label | escape }} →</a></p>
+</section>
+{%- endif %}
 
 {%- for shot in page.screens %}
 <figure class="pf-figure">
