@@ -24,9 +24,32 @@ exclude:
   - README.md
   - vendor
 
+# Portfolio projects: one file per project in _projects/, each rendered at
+# /projects/<file name>/. The home page list, filter tabs and crumbs are all
+# generated from these files plus _data/portfolio.yml (the category names).
+collections:
+  projects:
+    output: true
+    permalink: /projects/:name/
+
 # Per-path layout defaults (files may still override in their own front matter).
 defaults:
   - scope:
       path: "apps"
     values:
       layout: page
+  - scope:
+      path: ""
+      type: projects
+    values:
+      layout: project
+      nav: projects
+  # Projects whose case study is not written yet live in _projects/upcoming/:
+  # listed dimmed and unlinked on the home page, their page kept out of search.
+  - scope:
+      path: "_projects/upcoming"
+    values:
+      status: soon
+      note: Case study in progress
+      stealth: true
+      sitemap: false

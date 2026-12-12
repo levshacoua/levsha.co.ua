@@ -114,18 +114,18 @@ body {
 .demo-frame iframe { display: block; width: 100%; height: 560px; border: 0; }
 
 /* filter tabs on strings — text + thin select line, like btn/tab/select */
-.pf-filters { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; margin-bottom: 72px; }
+.pf-filters {
+  display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; margin-bottom: 72px;
+  --tabs-last: 7; /* the last tab hangs on string 6 (grid line 7); the rest step back one string each */
+}
 .pf-filters button {
   font: inherit; font-size: 13px; letter-spacing: 3.5px; text-transform: uppercase;
   color: var(--ink-dim); background: none; border: 0; cursor: pointer; white-space: nowrap;
   justify-self: start; align-self: start; text-align: left; padding: 0 0 10px 4px; position: relative;
   transition: color 0.25s, letter-spacing 0.25s;
 }
-.pf-filters button:nth-child(1) { grid-column: 3; }
-.pf-filters button:nth-child(2) { grid-column: 4; }
-.pf-filters button:nth-child(3) { grid-column: 5; }
-.pf-filters button:nth-child(4) { grid-column: 6; }
-.pf-filters button:nth-child(5) { grid-column: 7; }
+/* --tabs (count) and --tab (1-based position) come from the generated markup */
+.pf-filters button { grid-column: calc(var(--tabs-last) - var(--tabs) + var(--tab)); }
 .pf-filters button::after { /* trail: anchored at the text end, drawn toward the string */
   content: ""; position: absolute; right: 0; bottom: 0; height: 2px; width: 0;
   border-radius: 1px;
@@ -149,15 +149,15 @@ body {
   position: relative; color: inherit; text-decoration: none;
   padding: 18px 28px 0 12px; display: block;
 }
-.pf-item::before { /* hang node on the string */
+.pf-item::before, .pf-figure::before, .pf-brick::before { /* hang node on the string */
   content: ""; position: absolute; left: -3.5px; top: 0;
   width: 7px; height: 7px; border-radius: 50%;
   background: var(--bg); border: 1px solid var(--accent);
   transition: background 0.25s;
 }
-.pf-item:hover::before { background: var(--accent); }
-.pf-item:nth-child(odd)  { grid-column: 3 / 6; }
-.pf-item:nth-child(even) { grid-column: 5 / 8; }
+.pf-item:hover::before, .pf-brick:hover::before { background: var(--accent); }
+.pf-item[data-side="left"]  { grid-column: 3 / 6; }
+.pf-item[data-side="right"] { grid-column: 5 / 8; }
 .pf-item h2 { font-size: 22px; font-weight: 400; line-height: 1.3; transition: color 0.2s; }
 .pf-item:hover h2 { color: var(--accent); }
 .pf-item p { color: var(--ink-dim); font-size: 15px; line-height: 1.55; margin-top: 10px; max-width: 46ch; }
@@ -165,6 +165,46 @@ body {
 .pf-tags span { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
 .pf-item .soon-note { display: block; margin-top: 10px; font-size: 11.5px; color: var(--ink-dim); letter-spacing: 0.12em; text-transform: uppercase; }
 .pf-item.soon { opacity: 0.45; pointer-events: none; }
+
+/* project page: kind / note / link line under the intro */
+.pf-title .pf-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 24px; margin-top: 18px; }
+.pf-title .pf-meta span { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+
+/* figures hang on string 2: screens reach string 7, covers string 4 */
+.pf-figure { position: relative; grid-column: 3 / 8; margin: 0 0 64px; padding: 18px 0 0 12px; }
+.pf-figure.pf-cover { grid-column: 3 / 5; }
+.pf-figure img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--hairline); }
+/* covers and logo tiles carry their own rounded shape (transparent corners) */
+.pf-cover img, .pf-logo img { border: 0; border-radius: 0; }
+.pf-figure figcaption { margin-top: 12px; font-size: 13px; letter-spacing: 0.04em; color: var(--ink-dim); }
+
+/* bricks (logo tiles, banners): two per row, each spanning two string
+   intervals, rows offset by one string — a checkerboard on the strings.
+   .is-fine: small pieces, one interval each, five per row from string 2. */
+.pf-bricks { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; row-gap: 72px; margin-bottom: 64px; align-items: start; }
+.pf-brick { position: relative; margin: 0; padding: 18px 28px 0 12px; }
+.pf-brick img { display: block; max-width: 100%; height: auto; }
+.pf-bricks:not(.is-fine) > .pf-brick:nth-child(4n+1) { grid-column: 3 / 5; }
+.pf-bricks:not(.is-fine) > .pf-brick:nth-child(4n+2) { grid-column: 5 / 7; }
+.pf-bricks:not(.is-fine) > .pf-brick:nth-child(4n+3) { grid-column: 4 / 6; }
+.pf-bricks:not(.is-fine) > .pf-brick:nth-child(4n+4) { grid-column: 6 / 8; }
+.pf-bricks.is-fine { row-gap: 32px; }
+.pf-bricks.is-fine > .pf-brick { grid-column: span 1; padding-right: 12px; }
+.pf-bricks.is-fine > .pf-brick:nth-child(5n+1) { grid-column: 3 / 4; }
+.pf-gallery-head { margin-bottom: 8px; }
+.pf-logo img { width: 100%; }
+.pf-logo figcaption { margin-top: 14px; }
+.pf-logo-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.pf-logo h2 { font-size: 18px; font-weight: 400; }
+.pf-logo .pf-year { font-size: 12px; letter-spacing: 0.14em; color: var(--accent); }
+.pf-logo p { color: var(--ink-dim); font-size: 14px; line-height: 1.55; margin: 6px 0 8px; }
+.pf-logo .pf-cta { font-size: 13px; }
+
+/* archive: low-key, under the list, not a filter category */
+.pf-archive { grid-column: 3 / 7; margin-top: 120px; padding-left: 4px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 28px; }
+.pf-archive h2 { font-size: 12px; font-weight: 300; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-dim); }
+.pf-archive a { font-size: 14px; color: var(--ink-dim); text-decoration: none; transition: color 0.2s; }
+.pf-archive a:hover { color: var(--accent); }
 
 /* footer: contact hangs on string 2; copyright runs vertically along string 7 */
 .pf-footer { grid-column: 3 / 7; padding: 120px 0 48px 4px; color: var(--ink-dim); font-size: 13.5px; }
@@ -191,11 +231,11 @@ body {
 @media (prefers-reduced-motion: reduce) { .magic-circle .mc { animation: none; } }
 @media (max-width: 720px) { .magic-circle { width: 180px; height: 180px; right: -40px; bottom: -40px; opacity: 0.4; } }
 
-/* narrow screens: tabs NEVER leave their strings — they stagger onto two
-   baseline levels through the string (mockup node 4005:8298, SOME TEXT rows) */
-@media (max-width: 1180px) {
-  .pf-filters button:nth-child(even) { margin-top: 34px; }
-}
+/* when neighbouring tabs would touch, they NEVER leave their strings — they
+   stagger onto two baseline levels through the string (mockup node 4005:8298,
+   SOME TEXT rows). .is-tight is measured by the home page script from the
+   real label widths, so a longer category name needs no new breakpoint. */
+.pf-filters.is-tight button:nth-child(even) { margin-top: 34px; }
 @media (max-width: 900px) {
   .pf-nav-item, .pf-filters button { letter-spacing: 2px; font-size: 12px; }
   .pf-nav-item:hover, .pf-filters button:hover { letter-spacing: 1px; }
@@ -205,7 +245,10 @@ body {
   .pf-header { align-items: start; }
   .pf-nav-item.n2 { margin-top: 26px; } /* nav staggers through the strings too */
   .pf-title { grid-column: 2 / 8; }
-  .pf-item:nth-child(odd), .pf-item:nth-child(even) { grid-column: 2 / 9; }
+  .pf-item[data-side], .pf-figure, .pf-figure.pf-cover, .pf-bricks:not(.is-fine) > .pf-brick:nth-child(n), .pf-archive { grid-column: 2 / 9; }
+  .pf-brick { padding-right: 12px; }
+  .pf-bricks.is-fine > .pf-brick:nth-child(n) { grid-column: span 3; }
+  .pf-bricks.is-fine > .pf-brick:nth-child(2n+1) { grid-column: 2 / 5; }
   .pf-footer { grid-column: 2 / 8; }
   .pf-copyright { display: none; }
 }
@@ -213,5 +256,5 @@ body {
 /* phones: tabs become a vertical list hanging on string 1 — still on a string */
 @media (max-width: 560px) {
   .pf-filters { grid-auto-flow: row; row-gap: 20px; }
-  .pf-filters button:nth-child(n) { grid-column: 2; grid-row: auto; margin-top: 0; }
+  .pf-filters button:nth-child(n), .pf-filters.is-tight button:nth-child(n) { grid-column: 2; grid-row: auto; margin-top: 0; }
 }

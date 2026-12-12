@@ -2,63 +2,86 @@
 layout: portfolio
 title: Selected work
 nav: projects
-description: "Lefty Design — selected work: web & apps, CNC & laser fabrication, woodworking, engineering. Live, clickable prototypes, not screenshots."
+description: "Lefty Design — selected work in product and brand design, CNC & laser fabrication, woodworking and engineering."
 ---
+{%- comment -%}
+  Generated from _data/portfolio.yml (tabs) and _projects/ (list).
+  Tabs: --tabs (how many) and --tab (position) let the CSS hang each tab on
+  its string whatever the count. Items: data-side alternates left/right
+  strings (checkerboard); the filter script re-alternates the visible ones.
+{%- endcomment -%}
+{%- assign vocab = site.data.portfolio -%}
+{%- assign projects = site.projects | sort: "order" -%}
+{%- assign work = projects | where_exp: "p", "p.archive != true" -%}
+{%- assign archive = projects | where: "archive", true -%}
 
 <section class="pf-title">
   <h1>Selected work</h1>
-  <p>Design that ships and hardware that runs — live, clickable prototypes, not screenshots.</p>
+  <p>Design that ships and hardware that runs — live prototypes where they survive, original screens where they don't.</p>
 </section>
 
-<div class="pf-filters" role="group" aria-label="Filter projects">
-  <button class="active" data-tag="all">All</button>
-  <button data-tag="web-apps">Web &amp; Apps</button>
-  <button data-tag="cnc-laser">CNC &amp; Laser</button>
-  <button data-tag="woodworking">Woodworking</button>
-  <button data-tag="engineering">Engineering</button>
+<div class="pf-filters" role="group" aria-label="Filter projects" style="--tabs: {{ vocab.categories.size | plus: 1 }}">
+  <button class="active" data-tag="all" style="--tab: 1">{{ vocab.all_label | escape }}</button>
+  {%- for category in vocab.categories %}
+  <button data-tag="{{ category.slug }}" style="--tab: {{ forloop.index | plus: 1 }}">{{ category.label | escape }}</button>
+  {%- endfor %}
 </div>
 
 <div class="pf-list">
-
-  <a class="pf-item" data-tags="engineering cnc-laser" href="/projects/vevor-a7/">
-    <h2>Bringing a bricked laser back to life</h2>
-    <p>Full reverse engineering of an undocumented laser engraver board: multimeter-mapped pinout, custom firmware, and a web remote — first published solution for this hardware.</p>
-    <div class="pf-tags"><span>Engineering</span><span>CNC &amp; Laser</span></div>
-    <span class="soon-note">Case study + live demo</span>
-  </a>
-
-  <a class="pf-item soon" data-tags="web-apps" href="/projects/cabinet-calculator/">
-    <h2>Custom Cabinet Quote Builder</h2>
-    <p>A live pricing configurator for a US cabinet manufacturer — materials, finishes and sizes priced in real time, embedded in the production store.</p>
-    <div class="pf-tags"><span>Web &amp; Apps</span></div>
-    <span class="soon-note">Case study in progress</span>
-  </a>
-
-  <a class="pf-item soon" data-tags="web-apps" href="/projects/microapps/">
-    <h2>Private-by-design micro-apps</h2>
-    <p>A studio of small iOS apps — no accounts, no ads, no data collection. Branded visual system on a shared native skeleton.</p>
-    <div class="pf-tags"><span>Web &amp; Apps</span></div>
-    <span class="soon-note">Case study in progress</span>
-  </a>
-
-  <a class="pf-item soon" data-tags="woodworking cnc-laser" href="/projects/woodworking/">
-    <h2>Woodworking &amp; engraving</h2>
-    <p>Custom wood pieces cut on industrial CNC (Biesse Rover K, BOSS Router) and finished with laser engraving.</p>
-    <div class="pf-tags"><span>Woodworking</span><span>CNC &amp; Laser</span></div>
-    <span class="soon-note">Case study in progress</span>
-  </a>
-
+  {%- for p in work %}
+  {%- assign odd = forloop.index0 | modulo: 2 %}
+  {%- if p.status == "soon" %}
+  <div class="pf-item soon" data-tags="{{ p.tags | join: ' ' }}" data-side="{% if odd == 1 %}right{% else %}left{% endif %}">
+  {%- else %}
+  <a class="pf-item" data-tags="{{ p.tags | join: ' ' }}" data-side="{% if odd == 1 %}right{% else %}left{% endif %}" href="{{ p.url }}">
+  {%- endif %}
+    <h2>{{ p.title | escape }}</h2>
+    <p>{{ p.summary }}</p>
+    <div class="pf-tags">{% for slug in p.tags %}<span>{% include category-label.html slug=slug %}</span>{% endfor %}</div>
+    {%- if p.note %}
+    <span class="soon-note">{{ p.note | escape }}</span>
+    {%- endif %}
+  {% if p.status == "soon" %}</div>{% else %}</a>{% endif %}
+  {%- endfor %}
 </div>
 
+{%- if archive.size > 0 %}
+<section class="pf-archive" aria-label="{{ vocab.archive_label | escape }}">
+  <h2>{{ vocab.archive_label | escape }}</h2>
+  {%- for p in archive %}
+  <a href="{{ p.url }}">{{ p.title | escape }}</a>
+  {%- endfor %}
+</section>
+{%- endif %}
+
 <script>
-  const chips = document.querySelectorAll('.pf-filters button');
-  const items = document.querySelectorAll('.pf-item');
+  const bar = document.querySelector('.pf-filters');
+  const chips = [...bar.querySelectorAll('button')];
+
+  // Stagger the tabs only when two neighbours on one baseline would touch.
+  const TAB_GAP = 16; // px of air a tab needs before the next one starts
+  function fitTabs() {
+    bar.classList.remove('is-tight');
+    const boxes = chips.map(c => c.getBoundingClientRect());
+    const tight = boxes.some((b, i) => i > 0 &&
+      Math.round(b.top) === Math.round(boxes[i - 1].top) &&
+      boxes[i - 1].right + TAB_GAP > b.left);
+    bar.classList.toggle('is-tight', tight);
+  }
+  document.fonts.ready.then(fitTabs);
+  addEventListener('resize', fitTabs);
+
+  const items = [...document.querySelectorAll('.pf-item')];
   chips.forEach(chip => chip.addEventListener('click', () => {
     chips.forEach(c => c.classList.remove('active'));
     chip.classList.add('active');
     const tag = chip.dataset.tag;
+    let shown = 0;
     items.forEach(item => {
-      item.style.display = (tag === 'all' || item.dataset.tags.split(' ').includes(tag)) ? '' : 'none';
+      const match = tag === 'all' || item.dataset.tags.split(' ').includes(tag);
+      item.style.display = match ? '' : 'none';
+      // keep the checkerboard among the visible items only
+      if (match) item.dataset.side = (shown++ % 2) ? 'right' : 'left';
     });
   }));
 </script>

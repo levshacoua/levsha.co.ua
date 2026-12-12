@@ -1,0 +1,21 @@
+{%- comment -%}
+  Logo tiles from _data/logos.yml, hung on the strings in a staggered
+  (checkerboard) order. A tile whose logo is a project's cover links to it.
+{%- endcomment -%}
+<div class="pf-bricks">
+  {%- for logo in site.data.logos %}
+  {%- assign project = site.projects | where: "logo", logo.slug | first %}
+  <figure class="pf-brick pf-logo">
+    {% if project %}<a href="{{ project.url }}">{% endif %}<img src="{{ logo.image }}" alt="{{ logo.name | escape }} logo" loading="lazy" decoding="async">{% if project %}</a>{% endif %}
+    <figcaption>
+      <div class="pf-logo-head"><h2>{{ logo.name | escape }}</h2><span class="pf-year">{{ logo.year }}</span></div>
+      <p>{{ logo.description | escape }}</p>
+      {%- if logo.url %}
+      <a class="pf-cta" href="{{ logo.url }}" target="_blank" rel="noopener">{{ logo.url_label | escape }} →</a>
+      {%- elsif project %}
+      <a class="pf-cta" href="{{ project.url }}">{{ project.kind | escape }} →</a>
+      {%- endif %}
+    </figcaption>
+  </figure>
+  {%- endfor %}
+</div>

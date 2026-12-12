@@ -1,0 +1,61 @@
+---
+layout: portfolio
+---
+{%- comment -%}
+  One portfolio project (_projects/*). Front matter:
+    title, summary (home list), intro (page lead; defaults to summary),
+    tags (category slugs), order, kind, link + link_label, note,
+    logo (slug in _data/logos.yml → cover) or cover (image path),
+    screens: [{src, alt, caption}] — full-width pictures,
+    gallery: [{title, note, alt, cell, w, h, items: [{src, w, h}]}] — themed
+      blocks of separate pieces, each hung on the strings; w/h are the design
+      size in px (item value, else the group's); cell: 1 = one string interval
+      per piece (small pieces), default two,
+    archive (true → low-key block).
+  The body (optional) is prose in .pf-prose sections, shown under the cover.
+{%- endcomment -%}
+{%- assign logo = site.data.logos | where: "slug", page.logo | first -%}
+{%- assign cover = page.cover | default: logo.image -%}
+<section class="pf-title">
+  <p class="pf-crumbs"><a href="/">Projects</a> /
+    {%- if page.archive %} {{ site.data.portfolio.archive_label | escape }}
+    {%- else %}{% for slug in page.tags %} {% include category-label.html slug=slug %}{% unless forloop.last %} ·{% endunless %}{% endfor %}{% endif %}</p>
+  <h1>{{ page.title | escape }}</h1>
+  <p>{{ page.intro | default: page.summary }}</p>
+  {%- if page.kind or page.link or page.note %}
+  <p class="pf-meta">
+    {%- if page.kind %}<span>{{ page.kind | escape }}</span>{% endif -%}
+    {%- if page.note %}<span>{{ page.note | escape }}</span>{% endif -%}
+    {%- if page.link %}<a class="pf-cta" href="{{ page.link }}" target="_blank" rel="noopener">{{ page.link_label | escape }} →</a>{% endif -%}
+  </p>
+  {%- endif %}
+</section>
+
+{%- if cover %}
+<figure class="pf-figure pf-cover">
+  <img src="{{ cover }}" alt="{{ page.title | escape }} logo" decoding="async">
+</figure>
+{%- endif %}
+
+{{ content }}
+
+{%- for shot in page.screens %}
+<figure class="pf-figure">
+  <img src="{{ shot.src }}" alt="{{ shot.alt | escape }}" loading="lazy" decoding="async">
+  {%- if shot.caption %}<figcaption>{{ shot.caption | escape }}</figcaption>{% endif %}
+</figure>
+{%- endfor %}
+
+{%- for group in page.gallery %}
+<section class="pf-prose pf-gallery-head">
+  <h2>{{ group.title | escape }}</h2>
+  {%- if group.note %}<p>{{ group.note | escape }}</p>{% endif %}
+</section>
+<div class="pf-bricks{% if group.cell == 1 %} is-fine{% endif %}">
+  {%- for item in group.items %}
+  <figure class="pf-brick">
+    <img src="{{ item.src }}" alt="{{ group.alt | escape }} {{ forloop.index }}" width="{{ item.w | default: group.w }}" height="{{ item.h | default: group.h }}" loading="lazy" decoding="async">
+  </figure>
+  {%- endfor %}
+</div>
+{%- endfor %}

@@ -1,0 +1,3 @@
+{%- comment -%} The visible name of one category slug, from _data/portfolio.yml. {%- endcomment -%}
+{%- assign category = site.data.portfolio.categories | where: "slug", include.slug | first -%}
+{{- category.label | escape -}}

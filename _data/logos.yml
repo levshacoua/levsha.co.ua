@@ -1,0 +1,77 @@
+# Logo design work, in display order (Brand Identity → /projects/logo-design/).
+# A project in _projects/ that sets `logo: <slug>` uses that logo as its cover,
+# and the logo tile links back to the project.
+
+- slug: kitchen-outfitters
+  name: Kitchen Outfitters
+  year: 2024
+  description: Logo for a manufacturer of cabinets and cabinet doors
+  image: /assets/work/logos/kitchen-outfitters.webp
+
+- slug: fructazia
+  name: Fructazia
+  year: 2020
+  description: Logo for a supplier of natural compotes
+  image: /assets/work/logos/fructazia.webp
+
+- slug: aqua-sagiba
+  name: Aqua Sagiba
+  year: 2020
+  description: Logo for Verkhovynka, a Carpathian mineral water
+  image: /assets/work/logos/aqua-sagiba.webp
+
+- slug: levsha-design
+  name: LevSha design
+  year: 2016
+  description: My own designer mark, made to reflect the individuality of my work
+  image: /assets/work/logos/levsha-design.webp
+
+- slug: versicherungssenioren
+  name: Versicherungssenioren
+  year: 2019
+  description: Logo for a platform for finding life insurance experts in Germany
+  image: /assets/work/logos/versicherungssenioren.webp
+
+- slug: dla-wiernych
+  name: Dla Wiernych
+  year: 2019
+  description: Logo for a platform providing church services in Poland
+  image: /assets/work/logos/dla-wiernych.webp
+
+- slug: action-air-central
+  name: Action Air Central
+  year: 2019
+  description: Logo for a YouTube channel about sport shooting
+  image: /assets/work/logos/action-air-central.webp
+  url: https://www.youtube.com/@ActionAirCentral
+  url_label: YouTube channel
+
+- slug: freud-mafia
+  name: Freud Mafia
+  year: 2018
+  description: Logo for a professional mafia game club
+  image: /assets/work/logos/freud-mafia.webp
+
+- slug: combine-partner
+  name: Combine Partner
+  year: 2017
+  description: Logo for a network of private entrepreneurs and partners
+  image: /assets/work/logos/combine-partner.webp
+
+- slug: payas
+  name: Payas
+  year: 2019
+  description: Logo for a trade and export company
+  image: /assets/work/logos/payas.webp
+
+- slug: wedo
+  name: WeDo
+  year: 2019
+  description: Logo for an outsourcing web studio
+  image: /assets/work/logos/wedo.webp
+
+- slug: coffee-age
+  name: Coffee Age
+  year: 2016
+  description: Logo for a coffee shop in Kyiv
+  image: /assets/work/logos/coffee-age.webp

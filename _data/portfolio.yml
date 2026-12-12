@@ -1,0 +1,24 @@
+# Portfolio vocabulary — the ONLY place these names live.
+#
+# categories: the filter tabs, in tab order. A project lists category slugs
+#   in its `tags`; the visible name comes from `label` here, so renaming a
+#   category is a one-line change. Tabs hang on the strings and end on
+#   string 6, so at most six categories fit beside "All".
+# all_label: the tab that shows every project.
+# archive_label: the low-key block under the list for projects marked
+#   `archive: true` (kept on the site, not a main direction).
+
+all_label: All
+archive_label: Archive
+
+categories:
+  - slug: product-design
+    label: Product Design
+  - slug: brand-identity
+    label: Brand Identity
+  - slug: cnc-laser
+    label: CNC & Laser
+  - slug: woodworking
+    label: Woodworking
+  - slug: engineering
+    label: Engineering
