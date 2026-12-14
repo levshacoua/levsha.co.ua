@@ -17,7 +17,13 @@ layout: portfolio
       frame on wide screens, phones keep the default tall frame.
   The body (optional) is prose in .pf-prose sections, shown under the cover.
 {%- endcomment -%}
-{%- assign logo = site.data.logos | where: "slug", page.logo | first -%}
+{%- comment -%}
+  Look the logo up only when the page names one: on the GitHub Pages build
+  (Jekyll 3.10) `where` with an empty value returns the whole list, which put
+  the first logo on every page without its own.
+{%- endcomment -%}
+{%- assign logo = nil -%}
+{%- if page.logo -%}{%- assign logo = site.data.logos | where: "slug", page.logo | first -%}{%- endif -%}
 {%- assign cover = page.cover | default: logo.image -%}
 <section class="pf-title">
   <p class="pf-crumbs"><a href="/">Projects</a> /

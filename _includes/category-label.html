@@ -1,3 +1,7 @@
-{%- comment -%} The visible name of one category slug, from _data/portfolio.yml. {%- endcomment -%}
+{%- comment -%} The visible name of one category slug, from _data/portfolio.yml.
+  Empty slug → nothing (the GitHub Pages `where` returns the whole list for an
+  empty value, which would print the first category). {%- endcomment -%}
+{%- if include.slug -%}
 {%- assign category = site.data.portfolio.categories | where: "slug", include.slug | first -%}
 {{- category.label | escape -}}
+{%- endif -%}

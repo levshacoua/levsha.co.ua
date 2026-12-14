@@ -4,7 +4,10 @@
 {%- endcomment -%}
 <div class="pf-bricks">
   {%- for logo in site.data.logos %}
-  {%- assign project = site.projects | where: "logo", logo.slug | first %}
+  {%- comment -%} Only a logo with a slug can be some project's cover: on the
+    GitHub Pages build `where` with an empty value returns the whole list. {%- endcomment -%}
+  {%- assign project = nil %}
+  {%- if logo.slug %}{% assign project = site.projects | where: "logo", logo.slug | first %}{% endif %}
   <figure class="pf-brick pf-logo">
     {% if project %}<a href="{{ project.url }}">{% endif %}<img src="{{ logo.image }}" alt="{{ logo.name | escape }} logo" loading="lazy" decoding="async">{% if project %}</a>{% endif %}
     <figcaption>
